@@ -1,0 +1,13 @@
+# 编译产物
+build/
+.build/
+*.app/
+
+# 调试用小工具与截图
+tools/
+screens/
+*.png
+
+# 日志与系统文件
+*.log
+.DS_Store
