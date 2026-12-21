@@ -124,7 +124,7 @@ bash build.sh
 > [!IMPORTANT]
 > OfficeTabs needs **Accessibility** permission to list, raise, close, and reposition Office windows. Without it, the tab bar does not appear.
 
-1. Open **System Settings → Privacy &amp; Security → Accessibility**. You can also choose **Open Accessibility Settings…** (**打开辅助功能设置…**) from the OfficeTabs menu bar icon.
+1. Open **System Settings → Privacy &amp; Security → Accessibility**. You can also choose **Open Accessibility Settings…** from the OfficeTabs menu bar icon.
 2. If OfficeTabs is not listed, click **+**, choose `/Applications/OfficeTabs.app`, and turn it on.
 3. Switch to Excel, Word, or PowerPoint. The tab bar appears above the window.
 
@@ -137,16 +137,16 @@ The build is ad-hoc signed and not notarized by Apple. Building it yourself from
 
 - Open Excel, Word, or PowerPoint and bring it to the front. The tab bar appears above the active window.
 - Click a tab to switch files. Click the `×` on a tab to close that file.
-- Menu bar icon (its menu items are in Chinese):
+- Menu bar icon. The menu automatically follows the macOS system language and is shown in English or Simplified Chinese:
 
 | Menu item | Meaning |
 | --- | --- |
 | Status line (first, non-clickable item) | Shows whether Accessibility is granted and how many files are open |
-| **Enable Tab Bar** (**启用标签栏**) | Enable or disable the tab bar; disabling restores windows that were moved down |
-| **Launch at Login** (**开机自动启动**) | Launch at Login |
-| **Open Accessibility Settings…** (**打开辅助功能设置…**) | Open Accessibility settings |
-| **Refresh Tab Bar** (**刷新标签栏**) | Refresh the tab bar |
-| **Quit OfficeTabs** (**退出 OfficeTabs**) | Quit OfficeTabs (`⌘Q` while the menu is open) |
+| **Enable Tab Bar** | Enable or disable the tab bar; disabling restores windows that were moved down |
+| **Launch at Login** | Launch at Login |
+| **Open Accessibility Settings…** | Open Accessibility settings |
+| **Refresh Tab Bar** | Refresh the tab bar |
+| **Quit OfficeTabs** | Quit OfficeTabs (`⌘Q` while the menu is open) |
 
 <details>
 <summary><b>FAQ</b></summary>
@@ -180,7 +180,7 @@ On MacBooks with a notch, menu bar icons can be hidden behind the notch when the
   ```
 - **Tab bar does not appear:** check that the log shows `trusted=true`. If it shows `trusted=false`, re-grant Accessibility as described above (remove with **−**, add again with **+**), then relaunch.
 - **After a rebuild:** the ad-hoc signature changes, so re-grant Accessibility the same way.
-- **Refresh:** choose **Refresh Tab Bar** (**刷新标签栏**) from the menu bar icon.
+- **Refresh:** choose **Refresh Tab Bar** from the menu bar icon.
 
 </details>
 
@@ -204,8 +204,12 @@ OfficeTabs-for-Mac/
 ├── Info.plist                 # app metadata
 ├── build.sh                   # build & install script
 ├── assets/                    # README graphics (SVG)
+│   ├── hero-banner.svg        # English hero banner
+│   ├── window-layout.svg      # English layout diagram
+│   ├── hero-banner-zh.svg     # Chinese hero banner
+│   └── window-layout-zh.svg   # Chinese layout diagram
 ├── README.md                  # English (default)
-├── README_ZH.md               # 简体中文
+├── README_ZH.md
 └── LICENSE
 ```
 

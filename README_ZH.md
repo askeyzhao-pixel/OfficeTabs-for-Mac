@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/hero-banner.svg" alt="OfficeTabs for Mac — free native tab bar for Microsoft Excel, Word and PowerPoint on macOS" width="100%" />
+<img src="./assets/hero-banner-zh.svg" alt="OfficeTabs for Mac — free native tab bar for Microsoft Excel, Word and PowerPoint on macOS" width="100%" />
 
 # OfficeTabs for Mac
 
@@ -35,7 +35,7 @@
 ### Mac 版 Excel 多标签页的屏幕布局
 
 <div align="center">
-  <img src="./assets/window-layout.svg" alt="布局示意：系统菜单栏、34pt OfficeTabs 标签栏，以及下移 34pt 后完整露出红黄绿按钮、快速访问工具栏、工具栏和公式栏的 Office 窗口" width="100%" />
+  <img src="./assets/window-layout-zh.svg" alt="布局示意：系统菜单栏、34pt OfficeTabs 标签栏，以及下移 34pt 后完整露出红黄绿按钮、快速访问工具栏、工具栏和公式栏的 Office 窗口" width="100%" />
 </div>
 
 标签栏是一个独立的无边框悬浮窗口，高 34pt，与 Office 窗口左右对齐。如果非全屏的 Office 窗口顶得太靠近菜单栏，OfficeTabs 会把它向下挪 34pt（底部会超出屏幕时同时缩短高度），让红黄绿按钮、自动保存和快速访问工具栏完整露出来。停用标签栏或退出 OfficeTabs 时，会尽量把移动过的窗口还原。
@@ -137,7 +137,7 @@ bash build.sh
 
 - 打开 Excel、Word 或 PowerPoint 并切到前台，当前窗口上方会出现标签栏。
 - 点击标签切换文件；点击标签上的 `×` 关闭该文件。
-- 菜单栏图标菜单：
+- 菜单栏图标菜单（自动跟随 macOS 系统语言，显示为简体中文或英文）：
 
 | 菜单项 | 作用 |
 | --- | --- |
@@ -204,6 +204,10 @@ OfficeTabs-for-Mac/
 ├── Info.plist                 # 应用信息
 ├── build.sh                   # 编译并安装脚本
 ├── assets/                    # README 配图（SVG）
+│   ├── hero-banner.svg        # 英文横幅
+│   ├── window-layout.svg      # 英文布局示意图
+│   ├── hero-banner-zh.svg     # 中文横幅
+│   └── window-layout-zh.svg   # 中文布局示意图
 ├── README.md                  # English（默认首页）
 ├── README_ZH.md               # 简体中文
 └── LICENSE

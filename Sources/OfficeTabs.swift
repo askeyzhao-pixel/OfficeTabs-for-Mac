@@ -9,6 +9,13 @@ func _AXUIElementGetWindow(_ element: AXUIElement, _ windowID: inout CGWindowID)
 
 let barHeight: CGFloat = 34
 
+// MARK: - Lightweight localization: follow the macOS preferred language (Simplified Chinese vs English)
+
+let isChineseUI: Bool = Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") == true
+
+/// Returns the Simplified Chinese string on Chinese systems, otherwise the English string.
+func L(_ zh: String, _ en: String) -> String { isChineseUI ? zh : en }
+
 func hexColor(_ hex: UInt32) -> NSColor {
     NSColor(calibratedRed: CGFloat((hex >> 16) & 0xFF) / 255.0,
             green: CGFloat((hex >> 8) & 0xFF) / 255.0,
@@ -23,9 +30,9 @@ struct OfficeApp {
 }
 
 let officeApps: [OfficeApp] = [
-    OfficeApp(bundleID: "com.microsoft.Excel", name: "Excel", accent: hexColor(0x107C41), unit: "个工作簿"),
-    OfficeApp(bundleID: "com.microsoft.Word", name: "Word", accent: hexColor(0x185ABD), unit: "个文档"),
-    OfficeApp(bundleID: "com.microsoft.Powerpoint", name: "PowerPoint", accent: hexColor(0xC43E1C), unit: "个演示文稿"),
+    OfficeApp(bundleID: "com.microsoft.Excel", name: "Excel", accent: hexColor(0x107C41), unit: L("个工作簿", "workbook(s)")),
+    OfficeApp(bundleID: "com.microsoft.Word", name: "Word", accent: hexColor(0x185ABD), unit: L("个文档", "document(s)")),
+    OfficeApp(bundleID: "com.microsoft.Powerpoint", name: "PowerPoint", accent: hexColor(0xC43E1C), unit: L("个演示文稿", "presentation(s)")),
 ]
 
 func officeApp(for bundleID: String?) -> OfficeApp? {
@@ -246,7 +253,7 @@ final class TabView: NSView {
         closeButton.isBordered = false
         closeButton.bezelStyle = .inline
         closeButton.imagePosition = .imageOnly
-        if let img = NSImage(systemSymbolName: "xmark", accessibilityDescription: "关闭") {
+        if let img = NSImage(systemSymbolName: "xmark", accessibilityDescription: L("关闭", "Close")) {
             closeButton.image = img.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold))
         } else {
             closeButton.title = "×"
@@ -254,7 +261,7 @@ final class TabView: NSView {
         closeButton.contentTintColor = .secondaryLabelColor
         closeButton.target = self
         closeButton.action = #selector(closeTapped)
-        closeButton.toolTip = "关闭此文件（如有未保存内容，Office 会询问是否保存）"
+        closeButton.toolTip = L("关闭此文件（如有未保存内容，Office 会询问是否保存）", "Close this file (if there are unsaved changes, Office will ask whether to save)")
         addSubview(closeButton)
 
         accentBar.wantsLayer = true
@@ -433,16 +440,16 @@ final class TabBarPanel: NSPanel {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
-    private let statusLine = NSMenuItem(title: "正在启动…", action: nil, keyEquivalent: "")
-    private let enableItem = NSMenuItem(title: "启用标签栏", action: #selector(toggleEnabled), keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "开机自动启动", action: #selector(toggleLogin), keyEquivalent: "")
+    private let statusLine = NSMenuItem(title: L("正在启动…", "Starting…"), action: nil, keyEquivalent: "")
+    private let enableItem = NSMenuItem(title: L("启用标签栏", "Enable Tab Bar"), action: #selector(toggleEnabled), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: L("开机自动启动", "Launch at Login"), action: #selector(toggleLogin), keyEquivalent: "")
     private let panel = TabBarPanel()
     private let readers: [String: OfficeReader] = Dictionary(uniqueKeysWithValues: officeApps.map { ($0.bundleID, OfficeReader(app: $0)) })
     private var timer: Timer?
     /// Office app currently shown / last shown (used when OfficeTabs itself is briefly frontmost).
     private var currentApp: OfficeApp?
     private var lastActiveKey: [String: String] = [:]
-    private var statusText = "正在启动…"
+    private var statusText = L("正在启动…", "Starting…")
 
     private var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "enabled") as? Bool ?? true }
@@ -487,14 +494,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(enableItem)
         loginItem.target = self
         menu.addItem(loginItem)
-        let ax = NSMenuItem(title: "打开辅助功能设置…", action: #selector(openAccessibility), keyEquivalent: "")
+        let ax = NSMenuItem(title: L("打开辅助功能设置…", "Open Accessibility Settings…"), action: #selector(openAccessibility), keyEquivalent: "")
         ax.target = self
         menu.addItem(ax)
-        let restart = NSMenuItem(title: "刷新标签栏", action: #selector(restartBar), keyEquivalent: "")
+        let restart = NSMenuItem(title: L("刷新标签栏", "Refresh Tab Bar"), action: #selector(restartBar), keyEquivalent: "")
         restart.target = self
         menu.addItem(restart)
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "退出 OfficeTabs", action: #selector(quitApp), keyEquivalent: "q")
+        let quit = NSMenuItem(title: L("退出 OfficeTabs", "Quit OfficeTabs"), action: #selector(quitApp), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
         statusItem.menu = menu
@@ -515,17 +522,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func computeStatus(front: OfficeApp?) {
-        if !OfficeReader.isTrusted() { statusText = "等待授予「辅助功能」权限"; return }
+        if !OfficeReader.isTrusted() { statusText = L("等待授予「辅助功能」权限", "Waiting for Accessibility permission"); return }
         if let a = front, let r = readers[a.bundleID] {
             let c = r.read().count
-            statusText = c > 0 ? "已连接 \(a.name)（\(c) \(a.unit)）" : "\(a.name) 在前台，未检测到打开的窗口"
+            statusText = c > 0 ? L("已连接 \(a.name)（\(c) \(a.unit)）", "Connected to \(a.name) (\(c) \(a.unit))") : L("\(a.name) 在前台，未检测到打开的窗口", "\(a.name) is in front, no open windows detected")
             return
         }
         let parts = officeApps.compactMap { a -> String? in
             guard let r = readers[a.bundleID], r.runningApp() != nil else { return nil }
             return "\(a.name) \(r.read().count)"
         }
-        statusText = parts.isEmpty ? "未检测到运行中的 Excel / Word / PowerPoint" : "Office 不在前台（已打开：" + parts.joined(separator: "，") + "）"
+        statusText = parts.isEmpty ? L("未检测到运行中的 Excel / Word / PowerPoint", "No running Excel / Word / PowerPoint detected") : L("Office 不在前台（已打开：", "Office is not in front (open: ") + parts.joined(separator: L("，", ", ")) + L("）", ")")
     }
 
     // MARK: actions
@@ -540,8 +547,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             } catch {
                 log("login item error: \(error)")
                 let a = NSAlert()
-                a.messageText = "无法更改开机自动启动"
-                a.informativeText = "\(error.localizedDescription)\n可在「系统设置 → 通用 → 登录项」中手动设置。"
+                a.messageText = L("无法更改开机自动启动", "Couldn't Change Launch at Login")
+                a.informativeText = "\(error.localizedDescription)\n" + L("可在「系统设置 → 通用 → 登录项」中手动设置。", "You can set this manually in System Settings → General → Login Items.")
                 a.runModal()
             }
         }

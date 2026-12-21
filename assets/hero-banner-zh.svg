@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+  <title id="t">OfficeTabs for Mac</title>
+  <desc id="d">macOS 上 Microsoft Excel、Word 和 PowerPoint 的免费原生标签栏。悬浮标签栏显示三个 Excel 工作簿，位于 Excel 窗口上方，红黄绿按钮保持可见。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="0.55" stop-color="#111A2E"/>
+      <stop offset="1" stop-color="#16233B"/>
+    </linearGradient>
+    <radialGradient id="glowG" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1D6F42" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#1D6F42" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#185ABD" stop-opacity="0.40"/>
+      <stop offset="1" stop-color="#185ABD" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2BA35F"/>
+      <stop offset="1" stop-color="#15532F"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7F9FB"/>
+      <stop offset="1" stop-color="#E9EDF2"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="sh2" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <clipPath id="clip"><rect x="0" y="0" width="1200" height="360" rx="20"/></clipPath>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'PingFang SC', sans-serif; }
+    </style>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1200" height="360" fill="url(#bg)"/>
+    <rect width="1200" height="360" fill="url(#grid)"/>
+    <circle cx="980" cy="70" r="260" fill="url(#glowG)"/>
+    <circle cx="640" cy="340" r="220" fill="url(#glowB)"/>
+    <rect x="0.5" y="0.5" width="1199" height="359" rx="20" fill="none" stroke="#FFFFFF" stroke-opacity="0.10"/>
+
+    <!-- App icon motif -->
+    <g transform="translate(64 58)">
+      <rect width="64" height="64" rx="15" fill="url(#icon)" filter="url(#sh2)"/>
+      <rect x="9" y="11" width="20" height="9" rx="3" fill="#FFFFFF" fill-opacity="0.95"/>
+      <rect x="32" y="11" width="22" height="9" rx="3" fill="#FFFFFF" fill-opacity="0.45"/>
+      <rect x="9" y="25" width="46" height="29" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+      <path d="M9 34h46M9 44h46M24 25v29M40 25v29" stroke="#1D6F42" stroke-opacity="0.55" stroke-width="1.4"/>
+    </g>
+
+    <!-- Title -->
+    <text x="146" y="104" font-size="50" font-weight="700" fill="#FFFFFF" letter-spacing="-1">OfficeTabs <tspan fill="#7FD3A3">for Mac</tspan></text>
+    <text x="66" y="158" font-size="20" fill="#C9D4E5">macOS 原生免费标签栏 · 支持 Excel · Word · PowerPoint</text>
+    <text x="66" y="188" font-size="16" fill="#8FA0BA">Mac 版 Excel / Word / PPT 多标签页工具 · 开源 · 本地离线</text>
+
+    <!-- App pills -->
+    <g font-size="14" font-weight="600" fill="#FFFFFF">
+      <rect x="66" y="216" width="96" height="32" rx="16" fill="#1D6F42"/>
+      <text x="114" y="237" text-anchor="middle">Excel</text>
+      <rect x="172" y="216" width="96" height="32" rx="16" fill="#185ABD"/>
+      <text x="220" y="237" text-anchor="middle">Word</text>
+      <rect x="278" y="216" width="126" height="32" rx="16" fill="#D24726"/>
+      <text x="341" y="237" text-anchor="middle">PowerPoint</text>
+    </g>
+    <g font-size="13" fill="#A9B7CC">
+      <circle cx="76" cy="284" r="3.5" fill="#7FD3A3"/><text x="88" y="289">MIT 开源</text>
+      <circle cx="210" cy="284" r="3.5" fill="#7FD3A3"/><text x="222" y="289">原生 Swift</text>
+      <circle cx="330" cy="284" r="3.5" fill="#7FD3A3"/><text x="342" y="289">零联网</text>
+      <circle cx="452" cy="284" r="3.5" fill="#7FD3A3"/><text x="464" y="289">macOS 13+</text>
+    </g>
+
+    <!-- Mini preview -->
+    <g transform="translate(612 44)">
+      <rect width="532" height="272" rx="16" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <!-- menu bar -->
+      <path d="M0 16a16 16 0 0 1 16-16h500a16 16 0 0 1 16 16v18H0z" fill="#FFFFFF" fill-opacity="0.07"/>
+      <text x="18" y="22" font-size="12" font-weight="700" fill="#E6EDF7"></text>
+      <text x="18" y="22" font-size="12" font-weight="700" fill="#E6EDF7">Excel</text>
+      <text x="62" y="22" font-size="12" fill="#B9C5D8">File   Edit   View   Insert   Format</text>
+      <text x="514" y="22" font-size="12" fill="#B9C5D8" text-anchor="end">9:41</text>
+
+      <!-- floating tab bar -->
+      <g filter="url(#sh2)">
+        <rect x="30" y="44" width="472" height="34" rx="8" fill="#F3F5F8"/>
+      </g>
+      <g font-size="12">
+        <rect x="36" y="48" width="156" height="26" rx="6" fill="#1D6F42" fill-opacity="0.14"/>
+        <rect x="46" y="71.5" width="136" height="2.5" rx="1.25" fill="#1D6F42"/>
+        <text x="48" y="65.5" font-weight="600" fill="#14261B">Q4_Budget.xlsx</text>
+        <path d="M174 58l7 7m0-7l-7 7" stroke="#5B6B7F" stroke-width="1.4" stroke-linecap="round"/>
+        <text x="204" y="65.5" fill="#5B6B7F">Sales_Forecast.xlsx</text>
+        <path d="M344 58l7 7m0-7l-7 7" stroke="#8A97A8" stroke-width="1.4" stroke-linecap="round"/>
+        <text x="364" y="65.5" fill="#5B6B7F">Pricing_Model.xlsx</text>
+        <path d="M484 58l7 7m0-7l-7 7" stroke="#8A97A8" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+
+      <!-- Excel window, nudged down so traffic lights are visible -->
+      <g filter="url(#sh)">
+        <rect x="30" y="84" width="472" height="172" rx="10" fill="url(#win)"/>
+      </g>
+      <path d="M30 94a10 10 0 0 1 10-10h452a10 10 0 0 1 10 10v22H30z" fill="#1D6F42"/>
+      <circle cx="48" cy="100" r="5.5" fill="#FF5F56"/>
+      <circle cx="66" cy="100" r="5.5" fill="#FFBD2E"/>
+      <circle cx="84" cy="100" r="5.5" fill="#27C93F"/>
+      <text x="266" y="104" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Q4_Budget.xlsx</text>
+      <!-- ribbon -->
+      <rect x="30" y="116" width="472" height="28" fill="#FFFFFF"/>
+      <g fill="#D5DCE4">
+        <rect x="44" y="124" width="44" height="12" rx="3"/>
+        <rect x="96" y="124" width="44" height="12" rx="3"/>
+        <rect x="148" y="124" width="44" height="12" rx="3"/>
+        <rect x="200" y="124" width="60" height="12" rx="3"/>
+        <rect x="268" y="124" width="44" height="12" rx="3"/>
+      </g>
+      <line x1="30" y1="144" x2="502" y2="144" stroke="#D5DCE4"/>
+      <!-- formula bar -->
+      <rect x="30" y="144" width="472" height="20" fill="#F7F9FB"/>
+      <text x="44" y="158" font-size="11" font-style="italic" fill="#6B7A8C">fx</text>
+      <line x1="64" y1="148" x2="64" y2="160" stroke="#D5DCE4"/>
+      <text x="74" y="158" font-size="11" fill="#6B7A8C">=SUM(B2:B12)</text>
+      <line x1="30" y1="164" x2="502" y2="164" stroke="#D5DCE4"/>
+      <!-- grid -->
+      <g stroke="#DCE2E9" stroke-width="1">
+        <path d="M30 184h472M30 204h472M30 224h472M30 244h472"/>
+        <path d="M70 164v92M150 164v92M230 164v92M310 164v92M390 164v92M470 164v92"/>
+      </g>
+      <rect x="70" y="164" width="80" height="20" fill="#1D6F42" fill-opacity="0.10" stroke="#1D6F42" stroke-width="1.5"/>
+      <rect x="30" y="244" width="472" height="12" fill="#1D6F42" fill-opacity="0.9"/>
+      <path d="M30 246v0a10 10 0 0 0 0 0" fill="none"/>
+    </g>
+  </g>
+</svg>

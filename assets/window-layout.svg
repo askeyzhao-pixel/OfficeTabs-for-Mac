@@ -114,53 +114,53 @@
   <g>
     <rect x="14" y="22" width="126" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
     <text x="24" y="38" class="lbl" fill="#334155">① Menu Bar</text>
-    <text x="24" y="54" class="sub">系统菜单栏</text>
+    <text x="24" y="54" class="sub">macOS menu bar</text>
     <path d="M140 42h8" stroke="#64748B" stroke-width="1.3" marker-end="url(#arr)"/>
   </g>
   <g>
     <rect x="14" y="96" width="126" height="54" rx="8" fill="#F5F3FF" stroke="#C4B5FD"/>
     <text x="24" y="114" class="lbl" fill="#6D28D9">② OfficeTabs bar</text>
-    <text x="24" y="130" class="sub">悬浮标签栏 34pt</text>
+    <text x="24" y="130" class="sub">floating bar · 34 pt</text>
     <text x="24" y="144" class="sub">not inside Office</text>
     <path d="M140 100 C160 92 170 76 194 68" fill="none" stroke="#7C3AED" stroke-width="1.3" marker-end="url(#arr)"/>
   </g>
   <g>
     <rect x="14" y="250" width="126" height="54" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
     <text x="24" y="268" class="lbl" fill="#1D4ED8">Nudged down</text>
-    <text x="24" y="284" class="sub">窗口自动下移 34pt</text>
-    <text x="24" y="298" class="sub">关闭时尽量还原</text>
+    <text x="24" y="284" class="sub">window moves down 34 pt</text>
+    <text x="24" y="298" class="sub">restored on quit</text>
   </g>
 
   <!-- right callouts -->
   <g>
     <rect x="830" y="62" width="256" height="56" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
     <text x="842" y="82" class="lbl" fill="#047857">③ Click a tab to switch</text>
-    <text x="842" y="98" class="sub">点击标签切换文件</text>
-    <text x="842" y="112" class="sub">× closes via Office 触发保存提示</text>
+    <text x="842" y="98" class="sub">click a tab to switch files</text>
+    <text x="842" y="112" class="sub">× closes via Office, with save prompt</text>
     <path d="M830 90 L810 90 L810 66 L748 66" fill="none" stroke="#059669" stroke-width="1.3" marker-end="url(#arr)"/>
   </g>
   <g>
     <rect x="830" y="140" width="256" height="56" rx="8" fill="#FFF7ED" stroke="#FED7AA"/>
     <text x="842" y="160" class="lbl" fill="#C2410C">④ Traffic lights + Quick Access</text>
-    <text x="842" y="176" class="sub">红黄绿按钮、自动保存、快速访问</text>
-    <text x="842" y="190" class="sub">fully visible &amp; clickable 完整可见</text>
+    <text x="842" y="176" class="sub">traffic lights, AutoSave, Quick Access</text>
+    <text x="842" y="190" class="sub">fully visible &amp; clickable</text>
     <path d="M830 168 L818 168 L818 97 L748 97" fill="none" stroke="#EA580C" stroke-width="1.3" marker-end="url(#arr)"/>
   </g>
   <g>
     <rect x="830" y="218" width="256" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
-    <text x="842" y="234" class="lbl" fill="#334155">⑤ Ribbon 工具栏</text>
-    <text x="842" y="250" class="sub">unchanged · nothing injected 不注入</text>
+    <text x="842" y="234" class="lbl" fill="#334155">⑤ Ribbon</text>
+    <text x="842" y="250" class="sub">unchanged · nothing injected</text>
     <path d="M830 238 L812 238 L812 134 L748 134" fill="none" stroke="#64748B" stroke-width="1.3" marker-end="url(#arr)"/>
   </g>
   <g>
     <rect x="830" y="280" width="256" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
-    <text x="842" y="296" class="lbl" fill="#334155">⑥ Formula Bar 公式栏</text>
-    <text x="842" y="312" class="sub">stays fully visible 完整可见</text>
+    <text x="842" y="296" class="lbl" fill="#334155">⑥ Formula Bar</text>
+    <text x="842" y="312" class="sub">stays fully visible</text>
     <path d="M830 300 L804 300 L804 168 L748 168" fill="none" stroke="#64748B" stroke-width="1.3" marker-end="url(#arr)"/>
   </g>
   <g>
     <rect x="830" y="342" width="256" height="40" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
     <text x="842" y="358" class="lbl" fill="#1D4ED8">External overlay, not embedded</text>
-    <text x="842" y="374" class="sub">独立悬浮窗，不改动 Office 界面</text>
+    <text x="842" y="374" class="sub">separate floating panel, Office UI unchanged</text>
   </g>
 </svg>

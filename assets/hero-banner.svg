@@ -60,7 +60,7 @@
     <!-- Title -->
     <text x="146" y="104" font-size="50" font-weight="700" fill="#FFFFFF" letter-spacing="-1">OfficeTabs <tspan fill="#7FD3A3">for Mac</tspan></text>
     <text x="66" y="158" font-size="20" fill="#C9D4E5">Free Native Tab Bar for Microsoft Excel · Word · PowerPoint on macOS</text>
-    <text x="66" y="188" font-size="16" fill="#8FA0BA">Mac 版 Excel / Word / PPT 多标签页工具 · 开源 · 本地离线</text>
+    <text x="66" y="188" font-size="16" fill="#8FA0BA">Native macOS Tab Bar · Open Source · 100% Local &amp; Offline</text>
 
     <!-- App pills -->
     <g font-size="14" font-weight="600" fill="#FFFFFF">
