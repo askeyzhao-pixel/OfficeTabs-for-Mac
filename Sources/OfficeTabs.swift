@@ -497,6 +497,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Shared AX frame for Auto-Stack Mode, keyed by Office app bundle ID.
     private var stackFrame: [String: CGRect] = [:]
+    /// Document-window keys already seen per Office app (used to distinguish Cmd+N / Finder opens from user move/resize).
+    private var knownWindowKeys: [String: Set<String>] = [:]
     /// Last observed active-window frame while tracking settle after move/resize.
     private var lastSeenActiveFrame: [String: CGRect] = [:]
     /// When the active frame last started looking stable (for debounce).
@@ -610,6 +612,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             // Turning OFF: stop aligning so the user can place windows side-by-side freely.
             stackFrame.removeAll()
+            knownWindowKeys.removeAll()
             lastSeenActiveFrame.removeAll()
             frameStableSince.removeAll()
         }
@@ -702,6 +705,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             target = activeFrame
         }
         stackFrame[app.bundleID] = target
+        knownWindowKeys[app.bundleID] = Set(docs.map(\.key))
         lastSeenActiveFrame[app.bundleID] = target
         frameStableSince[app.bundleID] = Date().addingTimeInterval(-stackSettleDelay)
         // Move the raised window onto the stack frame first, then the rest.
@@ -710,17 +714,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Debounced sync during the normal refresh loop.
+    /// - New windows (Cmd+N / Finder) snap onto the existing stack frame even when they become active
+    ///   at a staggered offset — their frame must not replace `stackFrame`.
+    /// - Only an already-known active window that the user moved/resized (and settled) updates `stackFrame`.
     /// - Avoids fighting the user while the mouse button is down (drag / resize).
-    /// - Adopts a new shared frame only after the active window's frame has stayed stable.
-    /// - Still pulls newly opened windows onto the existing stack frame without waiting.
     private func syncAutoStack(app: OfficeApp, reader: OfficeReader, docs: [DocWindow], active: DocWindow) {
         guard autoStack, OfficeReader.isStackable(active), let activeFrame = active.axFrame else { return }
         let bid = app.bundleID
+        let currentKeys = Set(docs.map(\.key))
+        var known = (knownWindowKeys[bid] ?? []).intersection(currentKeys)
+        let newKeys = currentKeys.subtracting(known)
+        let activeWasKnown = known.contains(active.key)
 
-        // Never move/resize while the user is actively dragging or resizing.
-        if NSEvent.pressedMouseButtons != 0 {
+        if stackFrame[bid] == nil {
+            // First eligible window: seed the shared rectangle immediately so new files can stack.
+            stackFrame[bid] = activeFrame
+            known = currentKeys
+            knownWindowKeys[bid] = known
             lastSeenActiveFrame[bid] = activeFrame
-            frameStableSince[bid] = Date()
+            frameStableSince[bid] = Date().addingTimeInterval(-stackSettleDelay)
+            reader.alignWindows(docs, to: activeFrame, exceptKey: active.key)
+            return
+        }
+
+        guard let target = stackFrame[bid] else { return }
+
+        // Brand-new document windows (including ones Excel/Word/PowerPoint activates at a staggered
+        // offset): snap onto the existing stack frame and keep stackFrame unchanged.
+        if !newKeys.isEmpty {
+            for d in docs where newKeys.contains(d.key) {
+                guard OfficeReader.isStackable(d) else { continue }
+                reader.applyFrame(target, to: d)
+                log("auto-stack new-window \(d.key) '\(d.title)' → stack frame")
+            }
+            known.formUnion(newKeys)
+            knownWindowKeys[bid] = known
+            if !activeWasKnown {
+                // Active is the new staggered window — do not run settle/adopt on its offset frame.
+                lastSeenActiveFrame[bid] = target
+                frameStableSince[bid] = Date().addingTimeInterval(-stackSettleDelay)
+                reader.alignWindows(docs, to: target, exceptKey: active.key)
+                return
+            }
+        } else {
+            knownWindowKeys[bid] = known
+        }
+
+        // Never move/resize siblings while the user is actively dragging or resizing a known window.
+        if NSEvent.pressedMouseButtons != 0 {
+            if activeWasKnown {
+                lastSeenActiveFrame[bid] = activeFrame
+                frameStableSince[bid] = Date()
+            }
+            return
+        }
+
+        // Only already-known windows may update the shared stack frame after a user move/resize.
+        guard activeWasKnown else {
+            reader.applyFrame(target, to: active)
+            lastSeenActiveFrame[bid] = target
+            frameStableSince[bid] = Date().addingTimeInterval(-stackSettleDelay)
+            reader.alignWindows(docs, to: target, exceptKey: active.key)
             return
         }
 
@@ -733,21 +787,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let settled = frameStableSince[bid].map { Date().timeIntervalSince($0) >= stackSettleDelay } ?? false
 
-        if stackFrame[bid] == nil {
-            // First eligible window: seed the shared rectangle immediately so new files can stack.
+        if settled {
+            // Known window move/resize finished: adopt as the new shared rectangle.
             stackFrame[bid] = activeFrame
-        } else if settled {
-            // Move/resize finished: adopt the active window's frame as the new shared rectangle.
-            stackFrame[bid] = activeFrame
-        } else if let existing = stackFrame[bid], !OfficeReader.framesMatch(existing, activeFrame) {
-            // Active frame changed and has not settled yet — do not yank siblings onto the old frame
-            // or chase intermediate sizes while the window is still settling.
+        } else if !OfficeReader.framesMatch(target, activeFrame) {
+            // Known active mid-settle — do not yank siblings onto the old frame.
             return
         }
 
-        guard let target = stackFrame[bid] else { return }
-        // Align siblings (and any newly opened document) onto the stack frame.
-        reader.alignWindows(docs, to: target, exceptKey: active.key)
+        guard let finalTarget = stackFrame[bid] else { return }
+        reader.alignWindows(docs, to: finalTarget, exceptKey: active.key)
     }
 
     // MARK: main refresh
@@ -764,7 +813,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard enabled, let app = front, let reader = readers[app.bundleID] else { panel.hide(); return }
 
         var docs = reader.read()
-        guard !docs.isEmpty else { panel.hide(); return }
+        guard !docs.isEmpty else {
+            knownWindowKeys[app.bundleID] = []
+            panel.hide()
+            return
+        }
 
         var active = docs.first(where: { $0.isMain && !$0.minimized })
         if active == nil, let lk = lastActiveKey[app.bundleID] { active = docs.first(where: { $0.key == lk }) }
