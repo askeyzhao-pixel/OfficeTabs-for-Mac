@@ -61,10 +61,11 @@ Each app keeps its own tab order. The bar shows the tabs of whichever of the thr
 | 🗂️ | **Click to switch** | Click a tab to bring that window to the front. A minimized window is un-minimized first. |
 | ✕ | **Safe close** | The `×` on a tab presses that window's own close button, so Office shows its normal "Save changes?" prompt for unsaved files. |
 | ↔️ | **Stable order** | Tabs stay in the order the files first appeared and do not reshuffle when you switch. |
+| 📚 | **Auto-Stack (Single-Window) Mode** | When enabled (default), new document windows of the same Office app are aligned to the active window's position and size so files stack in place instead of scattering. Dragging or resizing the active window, or switching tabs, keeps the same app's document windows on that shared frame (debounced so it does not fight an in-progress drag). Turn it off to place two spreadsheets side by side. |
 | 📐 | **Follows the window** | The bar tracks window moves and resizes, and scrolls horizontally when there are many tabs. |
 | ⬇️ | **Makes room automatically** | Moves a window that is flush with the menu bar down by 34 pt so the title bar is not covered. |
 | 👻 | **Auto-hide** | Hides when you switch to another app and comes back when Office is in front again. |
-| 🧭 | **Menu bar controls** | Status line, enable/disable the tab bar, Launch at Login, open Accessibility settings, refresh, and quit. No Dock icon. |
+| 🧭 | **Menu bar controls** | Status line, enable/disable the tab bar, Auto-Stack Mode, Launch at Login, open Accessibility settings, refresh, and quit. No Dock icon. |
 | 🌗 | **Light &amp; dark mode** | Uses the native macOS header material and follows the system appearance. |
 | 🔒 | **Local only** | No network access, no analytics, no telemetry, no changes to Office documents. |
 
@@ -90,15 +91,18 @@ flowchart LR
     B --> C["Stable tab order<br/>per Office app"]
     B --> D{"Window too close<br/>to menu bar?"}
     D -->|"yes, not full screen"| E["Move window down 34 pt<br/>via Accessibility API"]
-    D -->|"no"| F
+    D -->|"no"| S
+    E --> S{"Auto-Stack Mode<br/>enabled?"}
+    S -->|"yes"| T["Align sibling document<br/>windows to active frame"]
+    S -->|"no"| F
+    T --> F
     C --> F["Native NSPanel tab bar<br/>34 pt, floating"]
-    E --> F
-    F -->|"click tab"| G["Raise that window"]
+    F -->|"click tab"| G["Raise that window<br/>and re-stack if needed"]
     F -->|"click ×"| H["Press window's<br/>close button"]
     F -.->|"no network requests"| I["🔒 Local only"]
 ```
 
-While an Office app is in front, OfficeTabs re-checks its windows about every 0.3 seconds and also refreshes when the frontmost app, Space, or screen layout changes.
+While an Office app is in front, OfficeTabs re-checks its windows about every 0.3 seconds and also refreshes when the frontmost app, Space, or screen layout changes. Auto-Stack Mode only moves standard document windows (not sheets, dialogs, popovers, minimized, or full-screen windows), and it waits until a drag or resize has settled before syncing siblings.
 
 ### Quick start
 
@@ -137,12 +141,14 @@ The build is ad-hoc signed and not notarized by Apple. Building it yourself from
 
 - Open Excel, Word, or PowerPoint and bring it to the front. The tab bar appears above the active window.
 - Click a tab to switch files. Click the `×` on a tab to close that file.
+- With **Auto-Stack (Single-Window) Mode** on (the default), newly opened workbooks, documents, or presentations of the same app appear stacked on the active window's position and size. Turn it off from the menu bar when you want two windows side by side; turn it back on to realign them immediately.
 - Menu bar icon. The menu automatically follows the macOS system language and is shown in English or Simplified Chinese:
 
 | Menu item | Meaning |
 | --- | --- |
 | Status line (first, non-clickable item) | Shows whether Accessibility is granted and how many files are open |
 | **Enable Tab Bar** | Enable or disable the tab bar; disabling restores windows that were moved down |
+| **Auto-Stack (Single-Window) Mode** | Keep the same Office app's document windows aligned to one shared frame (default on; persisted). Off lets you place windows freely; on again stacks them to the current active window |
 | **Launch at Login** | Launch at Login |
 | **Open Accessibility Settings…** | Open Accessibility settings |
 | **Refresh Tab Bar** | Refresh the tab bar |
@@ -162,6 +168,9 @@ If the window is flush with the menu bar, OfficeTabs moves it down by 34 pt so t
 
 **Is there a "+" button to create a new file?**
 No. The bar only lists, switches, and closes windows that are already open.
+
+**Can I view two Excel windows side by side?**
+Yes. Turn off **Auto-Stack (Single-Window) Mode** in the menu bar. OfficeTabs stops aligning windows so you can place them freely. Turn the mode back on when you want them stacked again.
 
 **Are there keyboard shortcuts?**
 OfficeTabs does not add its own shortcuts. Use the mouse to click tabs.

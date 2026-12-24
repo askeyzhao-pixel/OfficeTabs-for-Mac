@@ -176,6 +176,49 @@ final class OfficeReader {
         if let v = AXValueCreate(.cgSize, &s) { AXUIElementSetAttributeValue(el, kAXSizeAttribute as CFString, v) }
     }
 
+    /// True when two AX frames match within a small pixel tolerance (avoids AX float jitter).
+    static func framesMatch(_ a: CGRect, _ b: CGRect, tolerance: CGFloat = 2) -> Bool {
+        abs(a.origin.x - b.origin.x) <= tolerance
+            && abs(a.origin.y - b.origin.y) <= tolerance
+            && abs(a.width - b.width) <= tolerance
+            && abs(a.height - b.height) <= tolerance
+    }
+
+    /// Whether this document window is eligible for Auto-Stack move/resize.
+    /// Skips sheets/dialogs (already filtered by read()), minimized, and fullscreen windows.
+    static func isStackable(_ d: DocWindow) -> Bool {
+        !d.minimized && !d.fullScreen && d.axFrame != nil
+    }
+
+    /// Move and resize a single stackable window to `frame` (AX coordinates). Returns true if changed.
+    @discardableResult
+    func applyFrame(_ frame: CGRect, to d: DocWindow) -> Bool {
+        guard OfficeReader.isStackable(d) else { return false }
+        if let cur = d.axFrame ?? self.frame(d.element), OfficeReader.framesMatch(cur, frame) { return false }
+        // Size then position — Office apps often clamp more reliably in that order.
+        setSize(d.element, frame.size)
+        setPoint(d.element, frame.origin)
+        // Re-apply size after position; some Office builds adjust size when origin changes.
+        setSize(d.element, frame.size)
+        return true
+    }
+
+    /// Align every stackable document window to `frame`. Skips the optional `exceptKey` window.
+    /// Returns how many windows were moved/resized.
+    @discardableResult
+    func alignWindows(_ docs: [DocWindow], to frame: CGRect, exceptKey: String? = nil) -> Int {
+        var changed = 0
+        for d in docs {
+            if let exceptKey, d.key == exceptKey { continue }
+            guard OfficeReader.isStackable(d) else { continue }
+            if applyFrame(frame, to: d) {
+                changed += 1
+                log("auto-stack \(d.key) '\(d.title)' → x=\(frame.origin.x) y=\(frame.origin.y) w=\(frame.width) h=\(frame.height)")
+            }
+        }
+        return changed
+    }
+
     /// If a non-fullscreen Office window sits too high to leave room for the tab bar,
     /// push it down below the bar (and shrink it if its bottom would go off-screen).
     /// Returns true if the window was changed.
@@ -442,6 +485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private let statusLine = NSMenuItem(title: L("正在启动…", "Starting…"), action: nil, keyEquivalent: "")
     private let enableItem = NSMenuItem(title: L("启用标签栏", "Enable Tab Bar"), action: #selector(toggleEnabled), keyEquivalent: "")
+    private let autoStackItem = NSMenuItem(title: L("自动叠合（单窗口）模式", "Auto-Stack (Single-Window) Mode"), action: #selector(toggleAutoStack), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: L("开机自动启动", "Launch at Login"), action: #selector(toggleLogin), keyEquivalent: "")
     private let panel = TabBarPanel()
     private let readers: [String: OfficeReader] = Dictionary(uniqueKeysWithValues: officeApps.map { ($0.bundleID, OfficeReader(app: $0)) })
@@ -451,9 +495,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastActiveKey: [String: String] = [:]
     private var statusText = L("正在启动…", "Starting…")
 
+    /// Shared AX frame for Auto-Stack Mode, keyed by Office app bundle ID.
+    private var stackFrame: [String: CGRect] = [:]
+    /// Document-window keys already seen per Office app (used to distinguish Cmd+N / Finder opens from user move/resize).
+    private var knownWindowKeys: [String: Set<String>] = [:]
+    /// Last observed active-window frame while tracking settle after move/resize.
+    private var lastSeenActiveFrame: [String: CGRect] = [:]
+    /// When the active frame last started looking stable (for debounce).
+    private var frameStableSince: [String: Date] = [:]
+    /// How long the active frame must stay unchanged before we treat a move/resize as finished.
+    private let stackSettleDelay: TimeInterval = 0.4
+
     private var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "enabled") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "enabled") }
+    }
+
+    /// Auto-Stack (Single-Window) Mode: keep an Office app's document windows at one shared frame. Default ON.
+    private var autoStack: Bool {
+        get { UserDefaults.standard.object(forKey: "autoStack") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "autoStack") }
     }
 
     func applicationWillTerminate(_ notification: Notification) { readers.values.forEach { $0.restoreNudged() } }
@@ -471,7 +532,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         let trusted = OfficeReader.isTrusted(prompt: true)
-        log("launch pid=\(ProcessInfo.processInfo.processIdentifier) trusted=\(trusted) enabled=\(enabled)")
+        log("launch pid=\(ProcessInfo.processInfo.processIdentifier) trusted=\(trusted) enabled=\(enabled) autoStack=\(autoStack)")
         refresh()
     }
 
@@ -492,6 +553,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         enableItem.target = self
         menu.addItem(enableItem)
+        autoStackItem.target = self
+        menu.addItem(autoStackItem)
         loginItem.target = self
         menu.addItem(loginItem)
         let ax = NSMenuItem(title: L("打开辅助功能设置…", "Open Accessibility Settings…"), action: #selector(openAccessibility), keyEquivalent: "")
@@ -512,6 +575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateMenu() {
         enableItem.state = enabled ? .on : .off
+        autoStackItem.state = autoStack ? .on : .off
         if #available(macOS 13.0, *) {
             loginItem.isEnabled = true
             loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -538,6 +602,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: actions
 
     @objc private func toggleEnabled() { enabled.toggle(); if !enabled { readers.values.forEach { $0.restoreNudged() } }; refresh(); updateMenu() }
+
+    @objc private func toggleAutoStack() {
+        autoStack.toggle()
+        log("autoStack=\(autoStack)")
+        if autoStack {
+            // Turning ON: adopt the current active window's frame and stack others onto it immediately.
+            forceAutoStack(preferExistingStack: false)
+        } else {
+            // Turning OFF: stop aligning so the user can place windows side-by-side freely.
+            stackFrame.removeAll()
+            knownWindowKeys.removeAll()
+            lastSeenActiveFrame.removeAll()
+            frameStableSince.removeAll()
+        }
+        refresh()
+        updateMenu()
+    }
 
     @objc private func toggleLogin() {
         if #available(macOS 13.0, *) {
@@ -605,6 +686,119 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return CGRect(x: x, y: y, width: w, height: barHeight)
     }
 
+    // MARK: Auto-Stack (Single-Window) Mode
+
+    /// Immediately stack the front Office app's document windows.
+    /// - Parameter preferExistingStack: when true (tab switch), keep the shared stack frame so
+    ///   switching tabs does not jump to wherever a background window was left.
+    private func forceAutoStack(preferExistingStack: Bool) {
+        guard autoStack, let app = relevantOfficeApp() ?? currentApp, let reader = readers[app.bundleID] else { return }
+        let docs = reader.read()
+        guard let active = docs.first(where: { $0.isMain && !$0.minimized && !$0.fullScreen })
+            ?? docs.first(where: { !$0.minimized && !$0.fullScreen }),
+              let activeFrame = active.axFrame ?? reader.currentFrame(active) else { return }
+
+        let target: CGRect
+        if preferExistingStack, let existing = stackFrame[app.bundleID] {
+            target = existing
+        } else {
+            target = activeFrame
+        }
+        stackFrame[app.bundleID] = target
+        knownWindowKeys[app.bundleID] = Set(docs.map(\.key))
+        lastSeenActiveFrame[app.bundleID] = target
+        frameStableSince[app.bundleID] = Date().addingTimeInterval(-stackSettleDelay)
+        // Move the raised window onto the stack frame first, then the rest.
+        reader.applyFrame(target, to: active)
+        reader.alignWindows(docs, to: target, exceptKey: active.key)
+    }
+
+    /// Debounced sync during the normal refresh loop.
+    /// - New windows (Cmd+N / Finder) snap onto the existing stack frame even when they become active
+    ///   at a staggered offset — their frame must not replace `stackFrame`.
+    /// - Only an already-known active window that the user moved/resized (and settled) updates `stackFrame`.
+    /// - Avoids fighting the user while the mouse button is down (drag / resize).
+    private func syncAutoStack(app: OfficeApp, reader: OfficeReader, docs: [DocWindow], active: DocWindow) {
+        guard autoStack, OfficeReader.isStackable(active), let activeFrame = active.axFrame else { return }
+        let bid = app.bundleID
+        let currentKeys = Set(docs.map(\.key))
+        var known = (knownWindowKeys[bid] ?? []).intersection(currentKeys)
+        let newKeys = currentKeys.subtracting(known)
+        let activeWasKnown = known.contains(active.key)
+
+        if stackFrame[bid] == nil {
+            // First eligible window: seed the shared rectangle immediately so new files can stack.
+            stackFrame[bid] = activeFrame
+            known = currentKeys
+            knownWindowKeys[bid] = known
+            lastSeenActiveFrame[bid] = activeFrame
+            frameStableSince[bid] = Date().addingTimeInterval(-stackSettleDelay)
+            reader.alignWindows(docs, to: activeFrame, exceptKey: active.key)
+            return
+        }
+
+        guard let target = stackFrame[bid] else { return }
+
+        // Brand-new document windows (including ones Excel/Word/PowerPoint activates at a staggered
+        // offset): snap onto the existing stack frame and keep stackFrame unchanged.
+        if !newKeys.isEmpty {
+            for d in docs where newKeys.contains(d.key) {
+                guard OfficeReader.isStackable(d) else { continue }
+                reader.applyFrame(target, to: d)
+                log("auto-stack new-window \(d.key) '\(d.title)' → stack frame")
+            }
+            known.formUnion(newKeys)
+            knownWindowKeys[bid] = known
+            if !activeWasKnown {
+                // Active is the new staggered window — do not run settle/adopt on its offset frame.
+                lastSeenActiveFrame[bid] = target
+                frameStableSince[bid] = Date().addingTimeInterval(-stackSettleDelay)
+                reader.alignWindows(docs, to: target, exceptKey: active.key)
+                return
+            }
+        } else {
+            knownWindowKeys[bid] = known
+        }
+
+        // Never move/resize siblings while the user is actively dragging or resizing a known window.
+        if NSEvent.pressedMouseButtons != 0 {
+            if activeWasKnown {
+                lastSeenActiveFrame[bid] = activeFrame
+                frameStableSince[bid] = Date()
+            }
+            return
+        }
+
+        // Only already-known windows may update the shared stack frame after a user move/resize.
+        guard activeWasKnown else {
+            reader.applyFrame(target, to: active)
+            lastSeenActiveFrame[bid] = target
+            frameStableSince[bid] = Date().addingTimeInterval(-stackSettleDelay)
+            reader.alignWindows(docs, to: target, exceptKey: active.key)
+            return
+        }
+
+        if let last = lastSeenActiveFrame[bid], OfficeReader.framesMatch(last, activeFrame) {
+            // Frame unchanged — settle timer keeps running.
+        } else {
+            lastSeenActiveFrame[bid] = activeFrame
+            frameStableSince[bid] = Date()
+        }
+
+        let settled = frameStableSince[bid].map { Date().timeIntervalSince($0) >= stackSettleDelay } ?? false
+
+        if settled {
+            // Known window move/resize finished: adopt as the new shared rectangle.
+            stackFrame[bid] = activeFrame
+        } else if !OfficeReader.framesMatch(target, activeFrame) {
+            // Known active mid-settle — do not yank siblings onto the old frame.
+            return
+        }
+
+        guard let finalTarget = stackFrame[bid] else { return }
+        reader.alignWindows(docs, to: finalTarget, exceptKey: active.key)
+    }
+
     // MARK: main refresh
 
     @objc private func refresh() {
@@ -618,8 +812,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setTimer(running: front != nil && enabled)
         guard enabled, let app = front, let reader = readers[app.bundleID] else { panel.hide(); return }
 
-        let docs = reader.read()
-        guard !docs.isEmpty else { panel.hide(); return }
+        var docs = reader.read()
+        guard !docs.isEmpty else {
+            knownWindowKeys[app.bundleID] = []
+            panel.hide()
+            return
+        }
 
         var active = docs.first(where: { $0.isMain && !$0.minimized })
         if active == nil, let lk = lastActiveKey[app.bundleID] { active = docs.first(where: { $0.key == lk }) }
@@ -630,6 +828,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if reader.makeRoomIfNeeded(r), let f = reader.currentFrame(r) {
             r = DocWindow(key: r.key, element: r.element, title: r.title, minimized: r.minimized, isMain: r.isMain, fullScreen: r.fullScreen, axFrame: f)
         }
+
+        // Auto-Stack after make-room so the shared frame already clears the tab bar.
+        if autoStack, !r.fullScreen, !r.minimized {
+            syncAutoStack(app: app, reader: reader, docs: docs, active: r)
+            // Re-read so the tab bar follows post-align frames (correct on multi-display setups).
+            docs = reader.read()
+            let activeKey = active?.key ?? r.key
+            if let updated = docs.first(where: { $0.key == r.key }) {
+                let f = updated.axFrame ?? reader.currentFrame(updated)
+                r = DocWindow(key: updated.key, element: updated.element, title: updated.title,
+                              minimized: updated.minimized, isMain: updated.isMain,
+                              fullScreen: updated.fullScreen, axFrame: f)
+            }
+            active = docs.first(where: { $0.key == activeKey }) ?? active
+        }
+
         guard let ax = r.axFrame, let frame = barFrame(for: ax, fullScreen: r.fullScreen) else { panel.hide(); return }
 
         panel.update(docs: docs, activeKey: active?.key, app: app)
@@ -641,7 +855,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let d = reader.read().first(where: { $0.key == k }) else { refresh(); return }
         reader.activate(d)
         lastActiveKey[app.bundleID] = k
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.refresh() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self else { return }
+            if self.autoStack {
+                // Keep the shared rectangle: raise the tab, then snap it (and siblings) onto the stack frame.
+                self.forceAutoStack(preferExistingStack: true)
+            }
+            self.refresh()
+        }
     }
 
     private func closeTab(_ k: String) {
