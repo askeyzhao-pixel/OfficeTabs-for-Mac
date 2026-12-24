@@ -194,7 +194,7 @@ final class OfficeReader {
     @discardableResult
     func applyFrame(_ frame: CGRect, to d: DocWindow) -> Bool {
         guard OfficeReader.isStackable(d) else { return false }
-        if let cur = d.axFrame ?? frame(d.element), OfficeReader.framesMatch(cur, frame) { return false }
+        if let cur = d.axFrame ?? self.frame(d.element), OfficeReader.framesMatch(cur, frame) { return false }
         // Size then position — Office apps often clamp more reliably in that order.
         setSize(d.element, frame.size)
         setPoint(d.element, frame.origin)
